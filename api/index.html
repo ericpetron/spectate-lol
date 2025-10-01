@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoL Spectator Command Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --lol-blue: #0A323C;
+            --lol-gold: #C89B3C;
+            --lol-light: #F0E6D2;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--lol-blue);
+            color: var(--lol-light);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .card {
+            background-color: rgba(10, 50, 60, 0.7); /* Slightly darker blue, semi-transparent */
+            border: 2px solid var(--lol-gold);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+        .btn-primary {
+            background-color: var(--lol-gold);
+            color: var(--lol-blue);
+            transition: all 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: #E2C56A;
+            transform: translateY(-1px);
+        }
+        .input-style {
+            background-color: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--lol-gold);
+            color: var(--lol-light);
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+    <div id="app" class="w-full max-w-xl card p-6 sm:p-8 rounded-xl space-y-6">
+        <h1 class="text-3xl font-bold text-center border-b-2 border-lol-gold pb-3">Spectator Launch Tool</h1>
+
+        <div class="space-y-4" id="input-section">
+            
+            <div class="text-xs text-lol-light opacity-80 bg-lol-blue p-3 rounded-lg border border-lol-gold/50">
+                <!-- Instruction Box -->
+                <p>⚠️ **Note:** Actual API calls must be made server-side to prevent exposing your API Key. This tool only *simulates* the successful retrieval of game data to show you the final command structure.</p>
+                <p class="mt-2">Real API Flow: Riot ID → PUUID → Summoner ID → Active Game Info (to get the key and IDs).</p>
+            </div>
+
+            <!-- Input Fields -->
+            <div>
+                <label for="api-key" class="block text-sm font-medium mb-1">Riot API Key (Placeholder)</label>
+                <input type="text" id="api-key" placeholder="RGAPI-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" class="w-full p-3 rounded-lg input-style">
+            </div>
+
+            <div class="flex space-x-2">
+                <div class="w-2/3">
+                    <label for="game-name" class="block text-sm font-medium mb-1">Game Name (e.g., Faker)</label>
+                    <input type="text" id="game-name" value="Faker" class="w-full p-3 rounded-lg input-style">
+                </div>
+                <div class="w-1/3">
+                    <label for="tag-line" class="block text-sm font-medium mb-1">Tagline (e.g., KR1)</label>
+                    <input type="text" id="tag-line" value="KR1" class="w-full p-3 rounded-lg input-style">
+                </div>
+            </div>
+
+            <div>
+                <label for="region" class="block text-sm font-medium mb-1">Region (Platform ID)</label>
+                <select id="region" class="w-full p-3 rounded-lg input-style appearance-none">
+                    <option value="NA1">NA1 (North America)</option>
+                    <option value="EUW1" selected>EUW1 (Europe West)</option>
+                    <option value="KR">KR (Korea)</option>
+                    <option value="EUN1">EUN1 (Europe Nordic & East)</option>
+                    <!-- Add more regions as needed -->
+                </select>
+            </div>
+            
+            <button id="generate-btn" class="btn-primary w-full p-3 font-semibold rounded-lg shadow-lg mt-4">
+                Simulate API & Generate Command
+            </button>
+        </div>
+
+        <!-- Output Section -->
+        <div id="output-section" class="pt-6 border-t border-lol-gold/30 hidden">
+            <h2 class="text-xl font-semibold mb-3 text-lol-gold">3. Executable Command for Spectator Mode</h2>
+            <p class="mb-4 text-sm text-lol-light opacity-90">
+                Copy the command below and execute it on your local machine using the path to your League executable.
+                (e.g., `C:\Riot Games\League of Legends\LeagueClient.exe` <span class="font-bold">YOUR_COMMAND_HERE</span>)
+            </p>
+            <div class="bg-black p-4 rounded-lg overflow-x-auto relative">
+                <code id="command-output" class="text-sm text-green-400 whitespace-nowrap"></code>
+                <button id="copy-btn" class="absolute top-2 right-2 p-1 text-xs text-lol-light bg-lol-blue rounded hover:bg-lol-gold hover:text-lol-blue transition">Copy</button>
+            </div>
+            
+            <h3 class="text-xl font-semibold mt-6 mb-3 text-lol-gold">4. Live Stats Overlay Access</h3>
+            <p class="text-sm mb-2">Once spectating, use the **Local Live Client Data API** for real-time stats:</p>
+            <div class="bg-black p-3 rounded-lg overflow-x-auto">
+                <code class="text-xs text-yellow-400 block">
+                    GET https://127.0.0.1:2999/liveclientdata/playerlist
+                </code>
+                <code class="text-xs text-yellow-400 block mt-1">
+                    GET https://127.0.0.1:2999/liveclientdata/allgamedata
+                </code>
+            </div>
+            <p class="text-xs text-lol-light opacity-70 mt-2">
+                Query these endpoints from your overlay application (e.g., Node.js or Python server) to get live KDA, Gold, and CS updates.
+            </p>
+        </div>
+
+        <!-- Notification Message -->
+        <div id="notification" class="fixed bottom-4 right-4 bg-green-500 text-white p-3 rounded-lg shadow-xl hidden transition-opacity duration-300">
+            Copied to clipboard!
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const generateBtn = document.getElementById('generate-btn');
+            const commandOutput = document.getElementById('command-output');
+            const outputSection = document.getElementById('output-section');
+            const copyBtn = document.getElementById('copy-btn');
+            const notification = document.getElementById('notification');
+            const regionSelect = document.getElementById('region');
+
+            // Hardcoded Spectator Server (can vary, but this is Riot's primary)
+            const SPECTATOR_SERVER = "spectator.riotgames.com:8088";
+
+            // Helper function to show notification
+            function showNotification(message) {
+                notification.textContent = message;
+                notification.classList.remove('hidden', 'opacity-0');
+                notification.classList.add('opacity-100');
+                setTimeout(() => {
+                    notification.classList.remove('opacity-100');
+                    notification.classList.add('opacity-0');
+                    // Hide completely after transition
+                    setTimeout(() => notification.classList.add('hidden'), 300);
+                }, 2000);
+            }
+
+            // Simple data simulation for demonstration
+            function simulateGameData(platformId) {
+                // TODO: In a real app, this would be an API response object
+                // 
+                const mockGameData = {
+                    gameId: Math.floor(Math.random() * 10000000000) + 5000000000,
+                    // The encryption key is base64 encoded string, length varies
+                    encryptionKey: btoa(Math.random().toString(36).substring(2) + Math.random().toString(36).substring(2) + Math.random().toString(36).substring(2)),
+                    platformId: platformId 
+                };
+                return mockGameData;
+            }
+
+            generateBtn.addEventListener('click', () => {
+                const gameName = document.getElementById('game-name').value.trim();
+                const tagLine = document.getElementById('tag-line').value.trim();
+                const platformId = regionSelect.value;
+                const apiKey = document.getElementById('api-key').value.trim();
+                
+                if (!gameName || !tagLine || !apiKey) {
+                    showNotification("Please fill in Game Name, Tagline, and API Key (even the placeholder).");
+                    notification.classList.add('bg-red-600');
+                    setTimeout(() => notification.classList.remove('bg-red-600'), 50);
+                    return;
+                }
+                
+                // 1. Simulate API calls (which would return the necessary data)
+                const gameData = simulateGameData(platformId);
+
+                const finalCommand = `spectate ${SPECTATOR_SERVER} ${gameData.encryptionKey} ${gameData.gameId} ${gameData.platformId}`;
+
+                // 2. Output the result
+                commandOutput.textContent = finalCommand;
+                outputSection.classList.remove('hidden');
+                
+                // Scroll to the command
+                outputSection.scrollIntoView({ behavior: 'smooth' });
+            });
+
+            // Copy functionality
+            copyBtn.addEventListener('click', () => {
+                const commandText = commandOutput.textContent;
+                if (commandText) {
+                    // Use modern clipboard API if available, fallback otherwise
+                    if (navigator.clipboard) {
+                        navigator.clipboard.writeText(commandText).then(() => {
+                            showNotification("Command copied!");
+                        }).catch(err => {
+                            console.error('Failed to copy text: ', err);
+                            // Fallback to execCommand
+                            fallbackCopyTextToClipboard(commandText);
+                        });
+                    } else {
+                        // Fallback
+                        fallbackCopyTextToClipboard(commandText);
+                    }
+                }
+            });
+
+            function fallbackCopyTextToClipboard(text) {
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.position = "fixed";  // Avoid scrolling to bottom
+                textArea.style.opacity = "0";
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    const successful = document.execCommand('copy');
+                    if (successful) {
+                        showNotification("Command copied (fallback)!");
+                    } else {
+                        showNotification("Copy failed.");
+                    }
+                } catch (err) {
+                    console.error('Fallback: Oops, unable to copy', err);
+                    showNotification("Copy failed.");
+                }
+                document.body.removeChild(textArea);
+            }
+        });
+    </script>
+</body>
+</html>
